@@ -21,10 +21,3 @@ deploy:
   skip_symbols: true
   on:
     branch: master
-- provider: NuGet
-  name: production
-  api_key:
-    secure: HgQ3BAc6ybB/4eygzlxcdA9tX/LBZK5hHnk3nGRuyLaQJTCySTZJArm08iiCRZnR
-  on:
-    branch: master
-    appveyor_repo_tag: true

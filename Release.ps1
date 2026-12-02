@@ -57,7 +57,7 @@ git tag "v$Version"
 Write-Host "Committed and tagged v$Version locally."
 if ($Push) {
     git push origin master --tags
-    Write-Host "Pushed. AppVeyor will publish the master build to MyGet, then the tag build to nuget.org."
+    Write-Host "Pushed. AppVeyor publishes the master build to MyGet; the tag triggers the GitHub Actions publish to nuget.org."
 } else {
     Write-Host "Review with 'git show' / 'git log -1', then push with:"
     Write-Host "  git push origin master --tags"
