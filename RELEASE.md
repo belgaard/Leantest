@@ -3,10 +3,15 @@
 Approach from [Publishing your first NuGet package with AppVeyor and MyGet](https://andrewlock.net/publishing-your-first-nuget-package-with-appveyor-and-myget/).
 
 Every push to `master` builds and publishes a pre-release package to the MyGet CI feed
-(`belgaard-ci`) automatically — no action needed for that. A build only publishes to nuget.org
-when it was triggered by a git tag on `master` (`appveyor_repo_tag: true` in `appveyor.yml`).
-The package version comes from the `version:` line in `appveyor.yml`, flowed into every
-`.csproj` via `$(appveyor_build_version)`.
+(`belgaard-ci`) automatically — no action needed for that. Pushing a `vX.Y.Z` tag runs
+`.github/workflows/publish.yml`, which builds, tests and publishes `X.Y.Z` to nuget.org through
+[Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing), so no
+long-lived API key is stored anywhere. The workflow refuses a tag that does not match the
+`version:` line in `appveyor.yml`, which `Release.ps1` keeps in step. The version flows into
+every `.csproj` via `$(appveyor_build_version)`.
+
+The nuget.org side is a Trusted Publishing policy (owner `belgaard`, repository `Leantest`,
+workflow `publish.yml`, no environment) at <https://www.nuget.org/account/trustedpublishing>.
 
 To cut a release once CI is green on `master`:
 

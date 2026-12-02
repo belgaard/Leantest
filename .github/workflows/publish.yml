@@ -1,0 +1,58 @@
+name: Publish to nuget.org
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Resolve version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Tag '${{ github.ref_name }}' is not vX.Y.Z." }
+          if ((Get-Content appveyor.yml -Raw) -notmatch "(?m)^version: $([regex]::Escape($version))\.\{build\}") {
+            throw "appveyor.yml version does not match tag $version. Use Release.ps1."
+          }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build and pack
+        run: dotnet build LeanTest.sln -c Release -p:appveyor_build_version=${{ steps.version.outputs.value }}
+
+      - name: Test
+        shell: pwsh
+        run: |
+          foreach ($project in 'Source/LeanTest.L0Tests', 'Source/Examples.L0Tests') {
+            dotnet test $project -c Release --no-build
+            if ($LASTEXITCODE -ne 0) { throw "Tests failed in $project" }
+          }
+
+      - name: Get short-lived nuget.org API key
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: belgaard
+
+      - name: Push packages
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -Filter *.nupkg -Path . |
+            Where-Object { $_.FullName -match '\\bin\\Release\\' } |
+            ForEach-Object {
+              dotnet nuget push $_.FullName --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+              if ($LASTEXITCODE -ne 0) { throw "Push failed for $($_.Name)" }
+            }
